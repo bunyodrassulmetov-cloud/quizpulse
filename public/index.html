@@ -31,7 +31,7 @@
     .qimg { max-height: 26vh; border-radius: 14px; margin: 0 auto 12px; display: block; }
     .p-answers { flex: 1; display: grid; gap: 10px; grid-template-columns: 1fr 1fr; align-content: stretch; }
     .p-answers.list { grid-template-columns: 1fr; }
-    .p-answers .ans { min-height: 76px; font-size: 18px; cursor: pointer; }
+    .p-answers .ans { min-height: 76px; font-size: clamp(14px, 4.4vw, 18px); cursor: pointer; }
     .p-answers.only-letters .ans { justify-content: center; min-height: 26vh; }
     .p-answers.only-letters .ans .letter { width: 2.6em; height: 2.6em; font-size: 1.6em; background: rgba(255,255,255,0.25); }
     .p-answers .ans:active { transform: scale(0.97); }

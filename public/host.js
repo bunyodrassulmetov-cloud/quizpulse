@@ -460,20 +460,21 @@
     const list = loadQuizzes();
     view.innerHTML = `
       <div class="page fade-in">
-        <section class="levels-wrap">
-          <h1 class="h">${tr('lv.section')}</h1>
-          <p class="muted" style="margin:8px 0 16px">${tr('lv.hint')}</p>
+        ${Object.entries(LEVEL_SETS).map(([setKey, set]) => `
+        <section class="levels-wrap" data-set="${setKey}">
+          <h1 class="h">${tr(set.title)}</h1>
+          <p class="muted" style="margin:8px 0 16px">${tr(set.hint)}</p>
           <div class="levels">
-            ${LEVELS.map((lv) => `
-              <article class="card level lv-${lv.key}" data-level="${lv.key}">
+            ${set.levels.map((lv) => `
+              <article class="card level lv-${lv.key}" data-set="${setKey}" data-level="${lv.key}">
                 <div class="lv-dots">${[1, 2, 3, 4].map((d) => `<i class="${d <= lv.dots ? 'on' : ''}"></i>`).join('')}</div>
                 <h3>${tr('lv.' + lv.key)}</h3>
                 <div class="meta">${lv.key === 'mix' ? tr('lv.mixDesc') : tr('lv.fromBank', { n: BANK_SIZE })}</div>
-                ${lv.key === 'mix' ? '' : `<div class="meta">${tr('lv.left', { n: bankLeft(lv.key) })}</div>`}
+                ${lv.key === 'mix' ? '' : `<div class="meta">${tr('lv.left', { n: bankLeft(set.banks[lv.key]) })}</div>`}
                 <button class="btn btn-primary btn-sm" data-act="level">${ICONS.play} ${tr('h.play')}</button>
               </article>`).join('')}
           </div>
-        </section>
+        </section>`).join('')}
         <div class="lib-head">
           <div>
             <h1 class="h">${tr('h.myQuizzes')}</h1>
@@ -504,10 +505,10 @@
 
     view.querySelectorAll('.level [data-act="level"]').forEach((b) =>
       b.addEventListener('click', async () => {
-        const key = b.closest('.level').dataset.level;
+        const card = b.closest('.level');
         b.disabled = true;
         try {
-          openLaunch(await buildLevelQuiz(key));
+          openLaunch(await buildLevelQuiz(card.dataset.set, card.dataset.level));
         } catch (e) {
           toast(tr('lv.loadFail'), true);
         } finally {
@@ -878,19 +879,48 @@
   // ---------------- Игра по уровню: случайные вопросы из баз (public/banks/*.js) ----------------
 
   const BANK_SIZE = 100;
-  const LEVELS = [
-    { key: 'easy', dots: 1, time: 20 },
-    { key: 'medium', dots: 2, time: 20 },
-    { key: 'hard', dots: 3, time: 30 },
-    { key: 'promax', dots: 4, time: 30 },
-    { key: 'mix', dots: 0 },
-  ];
-  const LEVEL_TITLES = {
-    easy: { ru: 'Ислам: лёгкий уровень', kk: 'Ислам: жеңіл деңгей', uz: 'Islom: oson daraja' },
-    medium: { ru: 'Ислам: средний уровень', kk: 'Ислам: орта деңгей', uz: "Islom: o'rta daraja" },
-    hard: { ru: 'Ислам: сложный уровень', kk: 'Ислам: қиын деңгей', uz: 'Islom: qiyin daraja' },
-    promax: { ru: 'Ислам: уровень Про Макс', kk: 'Ислам: Про Макс деңгейі', uz: 'Islom: Pro Max darajasi' },
-    mix: { ru: 'Ислам: микс', kk: 'Ислам: аралас', uz: 'Islom: aralash' },
+  // Два набора уровней: Ислам и «Удивительный мир». banks — имя файла public/banks/<имя>.js
+  const LEVEL_SETS = {
+    islam: {
+      title: 'lv.section',
+      hint: 'lv.hint',
+      levels: [
+        { key: 'easy', dots: 1, time: 20 },
+        { key: 'medium', dots: 2, time: 20 },
+        { key: 'hard', dots: 3, time: 30 },
+        { key: 'promax', dots: 4, time: 30 },
+        { key: 'mix', dots: 0 },
+      ],
+      banks: { easy: 'easy', medium: 'medium', hard: 'hard', promax: 'promax' },
+      mix: ['easy', 'medium', 'hard'],
+      titles: {
+        easy: { ru: 'Ислам: лёгкий уровень', kk: 'Ислам: жеңіл деңгей', uz: 'Islom: oson daraja' },
+        medium: { ru: 'Ислам: средний уровень', kk: 'Ислам: орта деңгей', uz: "Islom: o'rta daraja" },
+        hard: { ru: 'Ислам: сложный уровень', kk: 'Ислам: қиын деңгей', uz: 'Islom: qiyin daraja' },
+        promax: { ru: 'Ислам: уровень Про Макс', kk: 'Ислам: Про Макс деңгейі', uz: 'Islom: Pro Max darajasi' },
+        mix: { ru: 'Ислам: микс', kk: 'Ислам: аралас', uz: 'Islom: aralash' },
+      },
+    },
+    world: {
+      title: 'lv.worldSection',
+      hint: 'lv.worldHint',
+      levels: [
+        { key: 'easy', dots: 1, time: 20 },
+        { key: 'medium', dots: 2, time: 20 },
+        { key: 'hard', dots: 3, time: 25 },
+        { key: 'super', dots: 4, time: 30 },
+        { key: 'mix', dots: 0 },
+      ],
+      banks: { easy: 'world_easy', medium: 'world_medium', hard: 'world_hard', super: 'world_super' },
+      mix: ['easy', 'medium', 'hard'],
+      titles: {
+        easy: { ru: 'Удивительный мир: лёгкий уровень', kk: 'Ғажайып әлем: жеңіл деңгей', uz: "Ajoyib dunyo: oson daraja" },
+        medium: { ru: 'Удивительный мир: средний уровень', kk: 'Ғажайып әлем: орта деңгей', uz: "Ajoyib dunyo: o'rta daraja" },
+        hard: { ru: 'Удивительный мир: сложный уровень', kk: 'Ғажайып әлем: қиын деңгей', uz: 'Ajoyib dunyo: qiyin daraja' },
+        super: { ru: 'Удивительный мир: супер сложный уровень', kk: 'Ғажайып әлем: аса қиын деңгей', uz: "Ajoyib dunyo: o'ta qiyin daraja" },
+        mix: { ru: 'Удивительный мир: микс', kk: 'Ғажайып әлем: аралас', uz: 'Ajoyib dunyo: aralash' },
+      },
+    },
   };
   const usedKey = (bank) => `qp-used-${bank}`;
   const bankLeft = (bank) => Math.max(0, BANK_SIZE - store.get(usedKey(bank), []).length);
@@ -940,7 +970,8 @@
       correct: e.c.map((c) => perm.indexOf(c)),
       timeLimit: time,
       points: 1,
-      image: e.img ? `/img/photo/${e.img}.jpg` : '',
+      // img: «clock» → /img/photo/clock.jpg, «w/eiffel» → /img/w/eiffel.jpg
+      image: e.img ? (e.img.includes('/') ? `/img/${e.img}.jpg` : `/img/photo/${e.img}.jpg`) : '',
       tr: {},
     };
     ['kk', 'uz'].forEach((l) => {
@@ -949,24 +980,26 @@
     });
     return q;
   }
-  async function buildLevelQuiz(key) {
+  async function buildLevelQuiz(setKey, key) {
+    const set = LEVEL_SETS[setKey];
+    const lvOf = (k) => set.levels.find((x) => x.key === k);
     let questions;
     if (key === 'mix') {
-      await Promise.all(['easy', 'medium', 'hard'].map(loadBank));
+      const [e, m, h] = set.mix;
+      await Promise.all(set.mix.map((k) => loadBank(set.banks[k])));
       // по нарастающей: 3 лёгких, 4 средних, 3 сложных
       questions = [
-        ...pickFromBank('easy', 3).map((e) => bankToQuestion(e, 20)),
-        ...pickFromBank('medium', 4).map((e) => bankToQuestion(e, 20)),
-        ...pickFromBank('hard', 3).map((e) => bankToQuestion(e, 30)),
+        ...pickFromBank(set.banks[e], 3).map((x) => bankToQuestion(x, lvOf(e).time)),
+        ...pickFromBank(set.banks[m], 4).map((x) => bankToQuestion(x, lvOf(m).time)),
+        ...pickFromBank(set.banks[h], 3).map((x) => bankToQuestion(x, lvOf(h).time)),
       ];
     } else {
-      await loadBank(key);
-      const lv = LEVELS.find((x) => x.key === key);
-      questions = pickFromBank(key, 10).map((e) => bankToQuestion(e, lv.time));
+      await loadBank(set.banks[key]);
+      questions = pickFromBank(set.banks[key], 10).map((x) => bankToQuestion(x, lvOf(key).time));
     }
     questions[questions.length - 1].points = 2; // последний вопрос — двойные очки
-    const T = LEVEL_TITLES[key];
-    return normalizeQuiz({ id: `level-${key}`, title: T.ru, lang: 'ru', tr: { kk: { title: T.kk }, uz: { title: T.uz } }, questions });
+    const T = set.titles[key];
+    return normalizeQuiz({ id: `level-${setKey}-${key}`, title: T.ru, lang: 'ru', tr: { kk: { title: T.kk }, uz: { title: T.uz } }, questions });
   }
 
   // ---------------- Галерея встроенных картинок ----------------
