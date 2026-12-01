@@ -13,6 +13,7 @@ const PHASE = {
 };
 
 const PREVIEW_MS = 4000;
+const AUTO_MS = 4000; // автопереход между этапами (результаты вопроса → таблица → следующий вопрос)
 const ANSWER_GRACE_MS = 400; // запас на сетевую задержку
 const MAX_PLAYERS = 300;
 const RECONNECT_GRACE_MS = 8000; // столько ждём игрока после обрыва связи, прежде чем закрыть вопрос досрочно
@@ -115,6 +116,7 @@ class Game {
       showOnDevices: settings ? settings.showOnDevices !== false : true,
       shuffleQuestions: !!(settings && settings.shuffleQuestions),
       winnerSound: settings && settings.winnerSound === 'cheer' ? 'cheer' : 'lion',
+      autoAdvance: settings ? settings.autoAdvance !== false : true,
     };
     this.title = clean.title;
     this.baseLang = clean.lang;
@@ -332,7 +334,7 @@ class Game {
     this.lastReveal = { counts, correct: q.correct.slice(), answered: this.answers.size };
     this.phase = PHASE.REVEAL;
     this.phaseAt = Date.now();
-    this.phaseEndsAt = 0;
+    this.scheduleAuto();
     this.broadcast();
   }
 
@@ -340,12 +342,35 @@ class Game {
     this.clearTimer();
     this.phase = PHASE.LEADERBOARD;
     this.phaseAt = Date.now();
+    this.scheduleAuto();
+    this.broadcast();
+  }
+
+  /** Автопереход: через AUTO_MS после результатов вопроса и таблицы лидеров игра идёт дальше сама */
+  scheduleAuto() {
+    this.clearTimer();
+    this.phaseEndsAt = 0;
+    if (!this.settings.autoAdvance) return;
+    if (this.phase !== PHASE.REVEAL && this.phase !== PHASE.LEADERBOARD) return;
+    this.phaseEndsAt = Date.now() + AUTO_MS;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.next();
+    }, AUTO_MS);
+  }
+
+  /** Ведущий ставит автопереход на паузу или снова включает его (отсчёт начинается заново) */
+  setAuto(v) {
+    this.touch();
+    this.settings.autoAdvance = !!v;
+    if (this.phase === PHASE.REVEAL || this.phase === PHASE.LEADERBOARD) this.scheduleAuto();
     this.broadcast();
   }
 
   finish() {
     this.clearTimer();
     if (this.phase === PHASE.QUESTION) this.reveal();
+    this.clearTimer();
     this.phase = PHASE.FINAL;
     this.phaseAt = Date.now();
     this.phaseEndsAt = 0;
@@ -416,6 +441,7 @@ class Game {
       role: 'host',
       locked: this.locked,
       settings: this.settings,
+      autoMs: AUTO_MS,
       players: [...this.players.values()]
         .sort((a, b) => a.joinedAt - b.joinedAt)
         .map((p) => ({ id: p.id, name: p.name, color: p.color, connected: p.connected, score: p.score })),

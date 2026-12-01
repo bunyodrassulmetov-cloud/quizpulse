@@ -156,6 +156,14 @@
     table.res th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
 
     .controls { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+    .autobox { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .autobox:empty { display: none; }
+    .auto-run { display: grid; gap: 6px; min-width: 150px; }
+    .auto-t { font-weight: 800; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .auto-bar { height: 6px; border-radius: 99px; background: var(--line, rgba(127,127,127,.25)); overflow: hidden; }
+    .auto-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left center; border-radius: inherit; }
+    .auto-off { font-weight: 700; font-size: 14px; }
+    .btn svg { vertical-align: -3px; }
 
     @media (max-width: 900px) {
       .ed { grid-template-columns: 1fr; }

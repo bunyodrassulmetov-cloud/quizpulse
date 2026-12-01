@@ -135,6 +135,9 @@ io.on('connection', (socket) => {
         case 'lock':
           g.setLocked(!!payload.value);
           break;
+        case 'auto':
+          g.setAuto(!!payload.value);
+          break;
         case 'end':
           g.finish();
           break;

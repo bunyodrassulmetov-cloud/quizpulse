@@ -165,6 +165,7 @@
     cross: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
     phone: svg('<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>'),
     play: svg('<path d="M7 4v16l13-8z" fill="currentColor"/>'),
+    pause: svg('<path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/>'),
     next: svg('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'),
     flame: svg('<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 2-2 3-4 3 0-2-1-4-3-6 0 4-3 6-3 11 0 5 3 8 7 8z"/>'),
   };

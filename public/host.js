@@ -1014,6 +1014,8 @@
         <div style="display:grid;gap:16px">
           <label class="switch"><input type="checkbox" id="optShow" checked /><span class="track"></span>
             <span><b>${tr('h.showOnPhones')}</b><br /><span class="muted" style="font-size:14px">${tr('h.showOnPhonesD')}</span></span></label>
+          <label class="switch"><input type="checkbox" id="optAuto" checked /><span class="track"></span>
+            <span><b>${tr('h.auto')}</b><br /><span class="muted" style="font-size:14px">${tr('h.autoD')}</span></span></label>
           <label class="switch"><input type="checkbox" id="optShuffle" /><span class="track"></span>
             <span><b>${tr('h.shuffle')}</b><br /><span class="muted" style="font-size:14px">${tr('h.shuffleD')}</span></span></label>
           <div>
@@ -1035,7 +1037,7 @@
       const payload = {
         lang: I18N.lang,
         quiz: { title: quiz.title, lang: quiz.lang, tr: quiz.tr, questions: quiz.questions.map(({ id, ...q }) => q) },
-        settings: { showOnDevices: $('#optShow', back).checked, shuffleQuestions: $('#optShuffle', back).checked, winnerSound: $('#optWinner', back).value },
+        settings: { showOnDevices: $('#optShow', back).checked, shuffleQuestions: $('#optShuffle', back).checked, winnerSound: $('#optWinner', back).value, autoAdvance: $('#optAuto', back).checked },
       };
       const res = await emit(socket, 'host:create', payload);
       if (!res.ok) {
@@ -1126,6 +1128,9 @@
     renderedKey = key;
     if (stopTimer) stopTimer();
     stopTimer = null;
+    if (autoStop) autoStop();
+    autoStop = null;
+    autoShown = '';
     gameTop(s);
     if (quietRender || langOnly) Sound.ambience(s.phase === 'lobby');
     else phaseSound(s, prevPhase);
@@ -1261,10 +1266,12 @@
             ${answerTiles(q, r)}
             <div class="controls" style="align-items:center">
               <span class="muted" style="font-weight:700;margin-right:auto">${tr('h.answeredStats', { a: r.answered, n: s.players.length, c: r.correct.reduce((n, i) => n + r.counts[i], 0) })}</span>
+              <div class="autobox" id="autoBox"></div>
               <button class="btn btn-primary btn-lg" id="nextBtn">${last ? tr('h.results') : tr('h.leaderboard')} ${ICONS.next}</button>
             </div>
           </div>`;
         $('#nextBtn').addEventListener('click', () => hostAction('next'));
+        mountAuto(s);
         break;
       }
 
@@ -1284,10 +1291,11 @@
                 </div>`;
               }).join('') : `<div class="waiting">${tr('h.noPlayers')}</div>`}
             </div>
-            <div class="controls"><button class="btn btn-primary btn-lg" id="nextBtn">${tr('h.nextQ')} ${ICONS.next}</button></div>
+            <div class="controls" style="align-items:center"><div class="autobox" id="autoBox"></div><button class="btn btn-primary btn-lg" id="nextBtn">${tr('h.nextQ')} ${ICONS.next}</button></div>
           </div>`;
         setTimeout(() => $$('.lb-row .sc').forEach((el) => animateNumber(el, Number(el.dataset.from), Number(el.dataset.to))), 400);
         $('#nextBtn').addEventListener('click', () => hostAction('next'));
+        mountAuto(s);
         break;
       }
 
@@ -1490,7 +1498,54 @@
       }
       const ac = $('#activeCnt');
       if (ac) ac.textContent = s.activeCount;
+    } else if (s.phase === 'reveal' || s.phase === 'leaderboard') {
+      if (autoState(s) !== autoShown) mountAuto(s);
     }
+  }
+
+  // ---------------- Автопереход ----------------
+
+  let autoStop = null;
+  let autoShown = '';
+  const autoState = (s) => `${s.settings && s.settings.autoAdvance ? 1 : 0}|${s.remainingMs > 0 ? 1 : 0}`;
+
+  /** Полоска «Дальше через N с» и кнопка «Пауза» / «Автопереход» на экранах результатов */
+  function mountAuto(s) {
+    const box = $('#autoBox');
+    if (!box) return;
+    if (autoStop) autoStop();
+    autoStop = null;
+    autoShown = autoState(s);
+    const on = !!(s.settings && s.settings.autoAdvance);
+    const age = performance.now() - (s._recv || performance.now());
+    const remaining = Math.max(0, (s.remainingMs || 0) - age);
+    if (on && remaining > 0) {
+      const total = s.autoMs || 4000;
+      box.innerHTML = `
+        <div class="auto-run"><span class="auto-t" id="autoT"></span><div class="auto-bar"><i style="transform:scaleX(${Math.min(1, remaining / total)})"></i></div></div>
+        <button class="btn btn-ghost btn-sm" id="autoBtn" title="${tr('h.pause')}">${ICONS.pause} ${tr('h.pause')}</button>`;
+      const bar = box.querySelector('.auto-bar i');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        bar.style.transition = `transform ${remaining}ms linear`;
+        bar.style.transform = 'scaleX(0)';
+      }));
+      const end = performance.now() + remaining;
+      const tick = () => {
+        const t = $('#autoT');
+        if (t) t.textContent = tr('h.autoIn', { n: Math.max(1, Math.ceil((end - performance.now()) / 1000)) });
+      };
+      tick();
+      const id = setInterval(tick, 200);
+      autoStop = () => clearInterval(id);
+    } else if (on) {
+      box.innerHTML = '';
+    } else {
+      box.innerHTML = `
+        <span class="muted auto-off">${tr('h.autoOff')}</span>
+        <button class="btn btn-ghost btn-sm" id="autoBtn">${ICONS.play} ${tr('h.autoOn')}</button>`;
+    }
+    const b = $('#autoBtn');
+    if (b) b.addEventListener('click', () => hostAction('auto', { value: !on }));
   }
 
   // Переключатель языка: перерисовываем текущий экран без повторных звуков
