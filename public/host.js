@@ -467,10 +467,11 @@
           <div class="levels">
             ${set.levels.map((lv) => `
               <article class="card level lv-${lv.key}" data-set="${setKey}" data-level="${lv.key}">
-                <div class="lv-dots">${[1, 2, 3, 4].map((d) => `<i class="${d <= lv.dots ? 'on' : ''}"></i>`).join('')}</div>
+                ${set.noDots ? '' : `<div class="lv-dots">${[1, 2, 3, 4].map((d) => `<i class="${d <= lv.dots ? 'on' : ''}"></i>`).join('')}</div>`}
                 <h3>${tr('lv.' + lv.key)}</h3>
-                <div class="meta">${lv.key === 'mix' ? tr('lv.mixDesc') : tr('lv.fromBank', { n: BANK_SIZE })}</div>
-                ${lv.key === 'mix' ? '' : `<div class="meta">${tr('lv.left', { n: bankLeft(set.banks[lv.key]) })}</div>`}
+                ${lv.desc ? `<div class="meta lv-desc">${tr(lv.desc)}</div>` : ''}
+                <div class="meta">${lv.mix ? tr(set.mixDesc) : tr('lv.fromBank', { n: lv.size || BANK_SIZE })}</div>
+                ${lv.mix ? '' : `<div class="meta">${tr('lv.left', { n: bankLeft(set.banks[lv.key], lv.size) })}</div>`}
                 <button class="btn btn-primary btn-sm" data-act="level">${ICONS.play} ${tr('h.play')}</button>
               </article>`).join('')}
           </div>
@@ -889,10 +890,11 @@
         { key: 'medium', dots: 2, time: 20 },
         { key: 'hard', dots: 3, time: 30 },
         { key: 'promax', dots: 4, time: 30 },
-        { key: 'mix', dots: 0 },
+        { key: 'mix', dots: 0, mix: true },
       ],
       banks: { easy: 'easy', medium: 'medium', hard: 'hard', promax: 'promax' },
-      mix: ['easy', 'medium', 'hard'],
+      mix: [['easy', 3], ['medium', 4], ['hard', 3]], // по нарастающей
+      mixDesc: 'lv.mixDesc',
       titles: {
         easy: { ru: 'Ислам: лёгкий уровень', kk: 'Ислам: жеңіл деңгей', uz: 'Islom: oson daraja' },
         medium: { ru: 'Ислам: средний уровень', kk: 'Ислам: орта деңгей', uz: "Islom: o'rta daraja" },
@@ -901,18 +903,42 @@
         mix: { ru: 'Ислам: микс', kk: 'Ислам: аралас', uz: 'Islom: aralash' },
       },
     },
+    // Книга «Три основы» (Аль-Усуль ас-саляса): по 25 вопросов на главу
+    usul: {
+      title: 'lv.usulSection',
+      hint: 'lv.usulHint',
+      noDots: true,
+      levels: [
+        { key: 'intro', time: 30, size: 25, desc: 'lv.introD' },
+        { key: 'u1', time: 30, size: 25, desc: 'lv.u1D' },
+        { key: 'u2', time: 30, size: 25, desc: 'lv.u2D' },
+        { key: 'u3', time: 30, size: 25, desc: 'lv.u3D' },
+        { key: 'all', mix: true, desc: 'lv.allD' },
+      ],
+      banks: { intro: 'usul_intro', u1: 'usul_1', u2: 'usul_2', u3: 'usul_3' },
+      mix: [['intro', 2], ['u1', 3], ['u2', 3], ['u3', 2]], // по порядку глав книги
+      mixDesc: 'lv.allFrom',
+      titles: {
+        intro: { ru: 'Три основы: вступление', kk: 'Үш негіз: кіріспе', uz: 'Uch asos: kirish' },
+        u1: { ru: 'Три основы: знание Господа', kk: 'Үш негіз: Раббыңды тану', uz: 'Uch asos: Robbni tanish' },
+        u2: { ru: 'Три основы: знание религии', kk: 'Үш негіз: дінді тану', uz: 'Uch asos: dinni tanish' },
+        u3: { ru: 'Три основы: знание Пророка ﷺ', kk: 'Үш негіз: Пайғамбарды ﷺ тану', uz: "Uch asos: Payg'ambarni ﷺ tanish" },
+        all: { ru: 'Три основы: вся книга', kk: 'Үш негіз: бүкіл кітап', uz: 'Uch asos: butun kitob' },
+      },
+    },
     world: {
       title: 'lv.worldSection',
       hint: 'lv.worldHint',
       levels: [
         { key: 'easy', dots: 1, time: 20 },
         { key: 'medium', dots: 2, time: 20 },
-        { key: 'hard', dots: 3, time: 25 },
+        { key: 'hard', dots: 3, time: 30 },
         { key: 'super', dots: 4, time: 30 },
-        { key: 'mix', dots: 0 },
+        { key: 'mix', dots: 0, mix: true },
       ],
       banks: { easy: 'world_easy', medium: 'world_medium', hard: 'world_hard', super: 'world_super' },
-      mix: ['easy', 'medium', 'hard'],
+      mix: [['easy', 3], ['medium', 4], ['hard', 3]], // по нарастающей
+      mixDesc: 'lv.mixDesc',
       titles: {
         easy: { ru: 'Удивительный мир: лёгкий уровень', kk: 'Ғажайып әлем: жеңіл деңгей', uz: "Ajoyib dunyo: oson daraja" },
         medium: { ru: 'Удивительный мир: средний уровень', kk: 'Ғажайып әлем: орта деңгей', uz: "Ajoyib dunyo: o'rta daraja" },
@@ -923,7 +949,7 @@
     },
   };
   const usedKey = (bank) => `qp-used-${bank}`;
-  const bankLeft = (bank) => Math.max(0, BANK_SIZE - store.get(usedKey(bank), []).length);
+  const bankLeft = (bank, size = BANK_SIZE) => Math.max(0, size - store.get(usedKey(bank), []).length);
 
   function loadBank(name) {
     if (window.QP_BANKS && window.QP_BANKS[name]) return Promise.resolve();
@@ -947,13 +973,13 @@
   function pickFromBank(name, n) {
     const bank = window.QP_BANKS[name];
     let used = new Set(store.get(usedKey(name), []).filter((i) => i < bank.length));
-    let pool = bank.map((_, i) => i).filter((i) => !used.has(i));
-    if (pool.length < n) {
-      used = new Set();
-      pool = bank.map((_, i) => i);
-    }
-    const picked = shuffled(pool).slice(0, n);
-    picked.forEach((i) => used.add(i));
+    let picked = shuffled(bank.map((_, i) => i).filter((i) => !used.has(i))).slice(0, n);
+    if (picked.length < n) {
+      // база пройдена целиком: берём оставшиеся и добираем из уже сыгранных — начинается новый круг
+      const rest = shuffled(bank.map((_, i) => i).filter((i) => !picked.includes(i))).slice(0, n - picked.length);
+      used = new Set(rest);
+      picked = picked.concat(rest);
+    } else picked.forEach((i) => used.add(i));
     store.set(usedKey(name), [...used]);
     return picked.map((i) => bank[i]);
   }
@@ -984,15 +1010,10 @@
     const set = LEVEL_SETS[setKey];
     const lvOf = (k) => set.levels.find((x) => x.key === k);
     let questions;
-    if (key === 'mix') {
-      const [e, m, h] = set.mix;
-      await Promise.all(set.mix.map((k) => loadBank(set.banks[k])));
-      // по нарастающей: 3 лёгких, 4 средних, 3 сложных
-      questions = [
-        ...pickFromBank(set.banks[e], 3).map((x) => bankToQuestion(x, lvOf(e).time)),
-        ...pickFromBank(set.banks[m], 4).map((x) => bankToQuestion(x, lvOf(m).time)),
-        ...pickFromBank(set.banks[h], 3).map((x) => bankToQuestion(x, lvOf(h).time)),
-      ];
+    if (lvOf(key).mix) {
+      // несколько вопросов из каждой базы в заданном порядке (например, 3 лёгких + 4 средних + 3 сложных)
+      await Promise.all(set.mix.map(([k]) => loadBank(set.banks[k])));
+      questions = set.mix.flatMap(([k, n]) => pickFromBank(set.banks[k], n).map((x) => bankToQuestion(x, lvOf(k).time)));
     } else {
       await loadBank(set.banks[key]);
       questions = pickFromBank(set.banks[key], 10).map((x) => bankToQuestion(x, lvOf(key).time));

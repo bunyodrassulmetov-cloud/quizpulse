@@ -32,7 +32,9 @@
     .lv-dots i { width: 22px; height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); }
     .lv-dots i.on { background: var(--lv, var(--accent)); }
     .lv-easy { --lv: #5fe39b; } .lv-medium { --lv: #4fd1e8; } .lv-hard { --lv: #ffb457; } .lv-promax, .lv-super { --lv: #ff5a7a; }
-    .lv-mix { --lv: #c8ff3e; background: linear-gradient(160deg, rgba(200, 255, 62, 0.12), rgba(24, 34, 65, 0.78) 60%); }
+    .lv-intro { --lv: #5fe39b; } .lv-u1 { --lv: #4fd1e8; } .lv-u2 { --lv: #ffb457; } .lv-u3 { --lv: #ff5a7a; }
+    .level .lv-desc { color: var(--text); opacity: .85; font-weight: 600; }
+    .lv-mix, .lv-all { --lv: #c8ff3e; background: linear-gradient(160deg, rgba(200, 255, 62, 0.12), rgba(24, 34, 65, 0.78) 60%); }
     @media (max-width: 1000px) { .levels { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 640px) { .levels { grid-template-columns: repeat(2, 1fr); } }
     .quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
